@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1–25 Bingo | Classic Schoolyard Showdown</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Outfit', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --border-subtle: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-player: #4f46e5;
+      --accent-player-soft: #eef2ff;
+      --accent-ai: #e11d48;
+      --accent-ai-soft: #fff1f2;
+      --accent-gold: #f59e0b;
+    }
+
+    html.dark {
+      --bg-primary: #0b1120;
+      --bg-card: #131c31;
+      --border-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-player: #6366f1;
+      --accent-player-soft: rgba(99, 102, 241, 0.16);
+      --accent-ai: #fb7185;
+      --accent-ai-soft: rgba(251, 113, 133, 0.16);
+      --accent-gold: #fbbf24;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* Bingo Tile Styling & Animations */
+    .bingo-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      user-select: none;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background-color 0.2s ease,
+                  border-color 0.2s ease,
+                  box-shadow 0.2s ease;
+    }
+
+    .bingo-tile.playable:hover:not(.marked) {
+      transform: translateY(-2px) scale(1.03);
+      border-color: var(--accent-player);
+      box-shadow: 0 8px 18px -4px rgba(79, 70, 229, 0.22);
+    }
+
+    .bingo-tile.playable:active:not(.marked) {
+      transform: scale(0.95);
+    }
+
+    .bingo-tile.marked-player {
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+      color: #ffffff;
+      border-color: #4338ca;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+      animation: popMark 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .bingo-tile.marked-ai {
+      background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+      color: #ffffff;
+      border-color: #be123c;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+      animation: popMark 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .bingo-tile.in-line-player {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      border-color: #047857;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+    }
+
+    .bingo-tile.in-line-ai {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+      border-color: #b45309;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+    }
+
+    .bingo-tile.just-called {
+      ring: 3px;
+      animation: pulseRing 0.9s ease-out;
+    }
+
+    @keyframes popMark {
+      0% { transform: scale(0.8); }
+      55% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85); }
+      100% { box-shadow: 0 0 0 14px rgba(250, 204, 21, 0); }
+    }
+
+    /* B-I-N-G-O Letter Badges */
+    .bingo-letter {
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .bingo-letter.struck-player {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border-color: #059669;
+      transform: scale(1.08) rotate(-3deg);
+      box-shadow: 0 6px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .bingo-letter.struck-ai {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: white;
+      border-color: #e11d48;
+      transform: scale(1.08) rotate(3deg);
+      box-shadow: 0 6px 14px rgba(244, 63, 94, 0.35);
+    }
+
+    .bingo-letter.struck-player::after,
+    .bingo-letter.struck-ai::after {
+      content: '';
+      position: absolute;
+      width: 115%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 99px;
+      transform: rotate(-28deg);
+    }
+
+    /* SVG Line Overlay */
+    .line-stroke {
+      stroke-dasharray: 500;
+      stroke-dashoffset: 500;
+      animation: drawLine 0.45s ease-out forwards;
+    }
+
+    @keyframes drawLine {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-display font-black text-xl shadow-md shadow-indigo-500/25">
+          B5
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight">1–25 BINGO</h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+              5 Lines to Win
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+            Complete 5 rows, columns, or diagonals to spell B-I-N-G-O
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Game Mode Segmented Control -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" role="group" aria-label="Game Mode">
+          <button id="mode-turns-btn" onclick="setGameMode('turns')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">
+            VS AI (Turns)
+          </button>
+          <button id="mode-auto-btn" onclick="setGameMode('auto')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            Quick Draw
+          </button>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="sound-toggle" onclick="toggleSound()" title="Toggle Sound Effects"
+          class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+          <svg id="sound-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="sound-off-icon" class="w-4 h-4 hidden text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" onclick="toggleTheme()" title="Toggle Light/Dark Mode"
+          class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+          <!-- Sun Icon -->
+          <svg id="sun-icon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <!-- Moon Icon -->
+          <svg id="moon-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+
+        <!-- New Game / Shuffle Button -->
+        <button onclick="initNewGame()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-sm shadow-indigo-500/25 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>New Game</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-5">
+
+    <!-- Status Banner & Quick Draw Controls -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+      <!-- Turn & Last Call Indicator -->
+      <div class="flex items-center gap-3.5 w-full md:w-auto">
+        <div id="last-called-badge"
+          class="w-14 h-14 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center transition-all">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Call</span>
+          <span id="last-called-num" class="font-display font-black text-2xl text-slate-700 dark:text-slate-200">--</span>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="turn-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+              <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
+              YOUR TURN
+            </span>
+            <span id="called-count-badge" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+              0 / 25 Called
+            </span>
+          </div>
+          <p id="status-message" class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white mt-1 truncate">
+            Click any number on your board to call it!
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Draw Action Bar (Visible in Quick Draw Mode) -->
+      <div id="quick-draw-controls" class="hidden w-full md:w-auto flex items-center justify-end gap-2.5">
+        <button id="draw-next-btn" onclick="drawRandomNumber()"
+          class="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-display font-bold text-sm shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Draw Number
+        </button>
+        <button id="auto-play-btn" onclick="toggleAutoPlay()"
+          class="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold text-sm transition">
+          <span id="auto-play-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="auto-play-label">Auto-Caller: Off</span>
+        </button>
+      </div>
+
+      <!-- Turn-Based Helper Tip (Visible in Turn Mode) -->
+      <div id="turn-mode-controls" class="flex items-center gap-2 w-full md:w-auto justify-end">
+        <button onclick="shufflePlayerBeforeStart()" id="reshuffle-only-btn"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+          </svg>
+          Shuffle My Board
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Boards Grid: Player Board vs AI Board -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+      <!-- PLAYER CARD -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border-2 border-indigo-500/20 dark:border-indigo-500/30 p-4 sm:p-6 shadow-sm relative overflow-hidden">
+        <!-- Header & B-I-N-G-O Progress -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="font-display font-extrabold text-lg leading-tight">Your Board</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Lines Completed: <span id="player-lines-count" class="font-bold text-indigo-600 dark:text-indigo-400">0</span> / 5
+              </p>
+            </div>
+          </div>
+
+          <!-- B-I-N-G-O Letters -->
+          <div id="player-bingo-letters" class="flex items-center gap-1.5" aria-label="Player BINGO Progress">
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">B</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">I</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">N</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">G</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">O</div>
+          </div>
+        </div>
+
+        <!-- 5x5 Grid Wrapper with SVG Line Overlay -->
+        <div class="relative max-w-md mx-auto">
+          <div id="player-grid" class="grid grid-cols-5 gap-2 sm:gap-2.5"></div>
+          <svg id="player-lines-svg" viewBox="0 0 500 500" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+        </div>
+      </div>
+
+      <!-- AI OPPONENT CARD -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border-2 border-rose-500/20 dark:border-rose-500/30 p-4 sm:p-6 shadow-sm relative overflow-hidden">
+        <!-- Header & B-I-N-G-O Progress -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-display font-extrabold text-lg leading-tight">AI Rival</h2>
+                <button id="reveal-ai-btn" onclick="toggleRevealAI()"
+                  class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
+                  Peek Numbers
+                </button>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Lines Completed: <span id="ai-lines-count" class="font-bold text-rose-600 dark:text-rose-400">0</span> / 5
+              </p>
+            </div>
+          </div>
+
+          <!-- B-I-N-G-O Letters -->
+          <div id="ai-bingo-letters" class="flex items-center gap-1.5" aria-label="AI BINGO Progress">
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">B</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">I</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">N</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">G</div>
+            <div class="bingo-letter relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center font-display font-black text-base sm:text-lg text-slate-400">O</div>
+          </div>
+        </div>
+
+        <!-- 5x5 AI Grid Wrapper -->
+        <div class="relative max-w-md mx-auto">
+          <div id="ai-grid" class="grid grid-cols-5 gap-2 sm:gap-2.5"></div>
+          <svg id="ai-lines-svg" viewBox="0 0 500 500" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Bottom Tracker: 1–25 Called Numbers Pill Board & Move History -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- 1-25 Number Tracker -->
+      <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            1–25 Number Board
+          </h3>
+          <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> You Called</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> AI Called</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Auto Draw</span>
+          </div>
+        </div>
+        <div id="number-tracker-grid" class="grid grid-cols-5 sm:grid-cols-9 md:grid-cols-13 gap-1.5 sm:gap-2" style="grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));"></div>
+      </div>
+
+      <!-- Recent Call History Feed -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Call Log
+          </h3>
+          <span id="remaining-count" class="text-xs font-semibold text-slate-500 dark:text-slate-400">25 left</span>
+        </div>
+        <div id="call-history-list" class="flex-1 max-h-32 overflow-y-auto flex flex-wrap gap-1.5 content-start pr-1">
+          <p class="text-xs text-slate-400 italic">No numbers called yet. Pick a tile to start!</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Victory / Game Over Modal -->
+  <div id="winner-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center shadow-2xl transform transition-all scale-100">
+      <div id="winner-icon" class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center text-4xl shadow-lg shadow-emerald-500/30 mb-4">
+        🏆
+      </div>
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold tracking-widest uppercase bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 mb-2">
+        B • I • N • G • O
+      </div>
+      <h2 id="winner-title" class="font-display font-black text-2xl sm:text-3xl text-slate-900 dark:text-white">
+        You Won!
+      </h2>
+      <p id="winner-subtitle" class="text-sm text-slate-600 dark:text-slate-300 mt-2">
+        You completed 5 lines first and spelled B-I-N-G-O!
+      </p>
+
+      <!-- Final Score Summary -->
+      <div class="grid grid-cols-2 gap-3 my-5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <div>
+          <span class="text-xs text-slate-500 dark:text-slate-400 block">Your Lines</span>
+          <span id="final-player-lines" class="font-display font-black text-2xl text-indigo-600 dark:text-indigo-400">5</span>
+        </div>
+        <div>
+          <span class="text-xs text-slate-500 dark:text-slate-400 block">AI Lines</span>
+          <span id="final-ai-lines" class="font-display font-black text-2xl text-rose-600 dark:text-rose-400">3</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button onclick="closeModalAndInspect()"
+          class="flex-1 px-4 py-3 rounded-xl font-semibold text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">
+          Inspect Boards
+        </button>
+        <button onclick="initNewGame()"
+          class="flex-1 px-4 py-3 rounded-xl font-display font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/25 transition">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. GAME STATE & CONFIGURATION
+    // ==========================================
+    const ALL_LINES = [
+      // 5 Horizontal Rows
+      { id: 'r0', indices: [0, 1, 2, 3, 4], coords: [35, 50, 465, 50] },
+      { id: 'r1', indices: [5, 6, 7, 8, 9], coords: [35, 150, 465, 150] },
+      { id: 'r2', indices: [10, 11, 12, 13, 14], coords: [35, 250, 465, 250] },
+      { id: 'r3', indices: [15, 16, 17, 18, 19], coords: [35, 350, 465, 350] },
+      { id: 'r4', indices: [20, 21, 22, 23, 24], coords: [35, 450, 465, 450] },
+      // 5 Vertical Columns
+      { id: 'c0', indices: [0, 5, 10, 15, 20], coords: [50, 35, 50, 465] },
+      { id: 'c1', indices: [1, 6, 11, 16, 21], coords: [150, 35, 150, 465] },
+      { id: 'c2', indices: [2, 7, 12, 17, 22], coords: [250, 35, 250, 465] },
+      { id: 'c3', indices: [3, 8, 13, 18, 23], coords: [350, 35, 350, 465] },
+      { id: 'c4', indices: [4, 9, 14, 19, 24], coords: [450, 35, 450, 465] },
+      // 2 Main Diagonals
+      { id: 'd0', indices: [0, 6, 12, 18, 24], coords: [40, 40, 460, 460] },
+      { id: 'd1', indices: [4, 8, 12, 16, 20], coords: [460, 40, 40, 460] },
+    ];
+
+    let state = {
+      mode: 'turns', // 'turns' | 'auto'
+      playerBoard: [],
+      aiBoard: [],
+      calledNumbers: new Set(),
+      callHistory: [], // { num, caller: 'player' | 'ai' | 'auto' }
+      turn: 'player', // 'player' | 'ai'
+      gameOver: false,
+      winner: null, // 'player' | 'ai' | 'tie'
+      revealAI: false,
+      soundEnabled: true,
+      autoPlayTimer: null,
+      aiThinkingTimer: null,
+      playerCompletedLines: [],
+      aiCompletedLines: [],
+    };
+
+    // ==========================================
+    // 2. SOUND ENGINE (Web Audio API - No External Assets)
+    // ==========================================
+    let audioCtx = null;
+
+    function playTone(freq, type = 'sine', duration = 0.14, volume = 0.12, delay = 0) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {
+        // Ignore audio restrictions if not interacted yet
+      }
+    }
+
+    function playClickSound(caller) {
+      if (caller === 'player') {
+        playTone(540, 'triangle', 0.12, 0.14);
+        playTone(720, 'sine', 0.14, 0.1, 0.05);
+      } else if (caller === 'ai') {
+        playTone(380, 'triangle', 0.14, 0.12);
+      } else {
+        playTone(620, 'sine', 0.12, 0.12);
+      }
+    }
+
+    function playLineCompleteSound(isPlayer) {
+      if (isPlayer) {
+        playTone(523.25, 'triangle', 0.18, 0.15, 0);
+        playTone(659.25, 'triangle', 0.18, 0.15, 0.08);
+        playTone(783.99, 'triangle', 0.25, 0.16, 0.16);
+      } else {
+        playTone(330, 'sawtooth', 0.18, 0.08, 0);
+        playTone(293.66, 'sawtooth', 0.22, 0.08, 0.1);
+      }
+    }
+
+    function playWinFanfare(didPlayerWin) {
+      if (didPlayerWin) {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => playTone(n, 'triangle', 0.35, 0.16, idx * 0.11));
+      } else {
+        const notes = [392.0, 349.23, 311.13, 261.63];
+        notes.forEach((n, idx) => playTone(n, 'sine', 0.35, 0.14, idx * 0.14));
+      }
+    }
+
+    // ==========================================
+    // 3. INITIALIZATION & BOARD GENERATION
+    // ==========================================
+    function generateShuffledBoard() {
+      const nums = Array.from({ length: 25 }, (_, i) => i + 1);
+      for (let i = nums.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [nums[i], nums[j]] = [nums[j], nums[i]];
+      }
+      return nums;
+    }
+
+    function initNewGame() {
+      clearTimers();
+      stopConfetti();
+
+      state.playerBoard = generateShuffledBoard();
+      state.aiBoard = generateShuffledBoard();
+      state.calledNumbers = new Set();
+      state.callHistory = [];
+      state.turn = 'player';
+      state.gameOver = false;
+      state.winner = null;
+      state.revealAI = false;
+      state.playerCompletedLines = [];
+      state.aiCompletedLines = [];
+
+      document.getElementById('winner-modal').classList.add('hidden');
+      document.getElementById('winner-modal').classList.remove('flex');
+      document.getElementById('reveal-ai-btn').textContent = 'Peek Numbers';
+      document.getElementById('reshuffle-only-btn').disabled = false;
+      document.getElementById('reshuffle-only-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+
+      updateModeUI();
+      renderAll();
+    }
+
+    function shufflePlayerBeforeStart() {
+      if (state.calledNumbers.size > 0 || state.gameOver) return;
+      state.playerBoard = generateShuffledBoard();
+      playTone(480, 'sine', 0.1, 0.1);
+      renderBoards();
+    }
+
+    function clearTimers() {
+      if (state.autoPlayTimer) {
+        clearInterval(state.autoPlayTimer);
+        state.autoPlayTimer = null;
+      }
+      if (state.aiThinkingTimer) {
+        clearTimeout(state.aiThinkingTimer);
+        state.aiThinkingTimer = null;
+      }
+      updateAutoPlayButtonUI();
+    }
+
+    // ==========================================
+    // 4. GAME MODE & UI CONTROLS
+    // ==========================================
+    function setGameMode(newMode) {
+      if (state.mode === newMode) return;
+      state.mode = newMode;
+      initNewGame();
+    }
+
+    function updateModeUI() {
+      const turnsBtn = document.getElementById('mode-turns-btn');
+      const autoBtn = document.getElementById('mode-auto-btn');
+      const quickControls = document.getElementById('quick-draw-controls');
+      const turnControls = document.getElementById('turn-mode-controls');
+
+      if (state.mode === 'turns') {
+        turnsBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm';
+        autoBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        quickControls.classList.add('hidden');
+        turnControls.classList.remove('hidden');
+      } else {
+        autoBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-300 shadow-sm';
+        turnsBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        quickControls.classList.remove('hidden');
+        turnControls.classList.add('hidden');
+      }
+    }
+
+    function toggleRevealAI() {
+      if (state.gameOver) return;
+      state.revealAI = !state.revealAI;
+      document.getElementById('reveal-ai-btn').textContent = state.revealAI ? 'Hide Numbers' : 'Peek Numbers';
+      renderBoards();
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('sound-on-icon').classList.toggle('hidden', !state.soundEnabled);
+      document.getElementById('sound-off-icon').classList.toggle('hidden', state.soundEnabled);
+    }
+
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      document.getElementById('sun-icon').classList.toggle('hidden', !isDark);
+      document.getElementById('moon-icon').classList.toggle('hidden', isDark);
+    }
+
+    // ==========================================
+    // 5. CORE GAMEPLAY & LINE DETECTION
+    // ==========================================
+    function handlePlayerTileClick(num) {
+      if (state.gameOver) return;
+      if (state.calledNumbers.has(num)) return;
+      if (state.mode === 'turns' && state.turn !== 'player') return;
+      if (state.mode === 'auto') {
+        // In Quick Draw mode, clicking an uncalled number can also draw or show hint
+        drawRandomNumber();
+        return;
+      }
+
+      callNumber(num, 'player');
+
+      if (!state.gameOver && state.mode === 'turns') {
+        state.turn = 'ai';
+        updateStatusBanner();
+        state.aiThinkingTimer = setTimeout(() => {
+          performAITurn();
+        }, 700);
+      }
+    }
+
+    function callNumber(num, caller) {
+      if (state.gameOver || state.calledNumbers.has(num)) return;
+
+      // Disable pre-game shuffle once first number is called
+      if (state.calledNumbers.size === 0) {
+        const shuffleBtn = document.getElementById('reshuffle-only-btn');
+        shuffleBtn.disabled = true;
+        shuffleBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+
+      state.calledNumbers.add(num);
+      state.callHistory.unshift({ num, caller });
+      playClickSound(caller);
+
+      const prevPlayerCount = state.playerCompletedLines.length;
+      const prevAiCount = state.aiCompletedLines.length;
+
+      state.playerCompletedLines = getCompletedLines(state.playerBoard);
+      state.aiCompletedLines = getCompletedLines(state.aiBoard);
+
+      if (state.playerCompletedLines.length > prevPlayerCount) {
+        playLineCompleteSound(true);
+      } else if (state.aiCompletedLines.length > prevAiCount) {
+        playLineCompleteSound(false);
+      }
+
+      renderAll(num);
+      checkWinCondition();
+    }
+
+    function getCompletedLines(board) {
+      const completed = [];
+      for (const line of ALL_LINES) {
+        const isComplete = line.indices.every((idx) => state.calledNumbers.has(board[idx]));
+        if (isComplete) {
+          completed.push(line);
+        }
+      }
+      return completed;
+    }
+
+    function checkWinCondition() {
+      const playerWon = state.playerCompletedLines.length >= 5;
+      const aiWon = state.aiCompletedLines.length >= 5;
+
+      if (!playerWon && !aiWon) return;
+
+      state.gameOver = true;
+      state.revealAI = true; // Reveal AI board at game end
+      clearTimers();
+
+      if (playerWon && aiWon) {
+        state.winner = 'tie';
+      } else if (playerWon) {
+        state.winner = 'player';
+      } else {
+        state.winner = 'ai';
+      }
+
+      renderAll();
+      showWinnerModal();
+    }
+
+    // Smart AI Heuristic: picks uncalled numbers that contribute to lines closest to completion
+    function performAITurn() {
+      if (state.gameOver || state.turn !== 'ai') return;
+
+      const uncalledNumbers = [];
+      for (let n = 1; n <= 25; n++) {
+        if (!state.calledNumbers.has(n)) uncalledNumbers.push(n);
+      }
+      if (uncalledNumbers.length === 0) return;
+
+      let bestScore = -1;
+      let candidates = [];
+
+      for (const num of uncalledNumbers) {
+        const boardIdx = state.aiBoard.indexOf(num);
+        let score = 0;
+
+        // Evaluate all lines passing through this cell
+        for (const line of ALL_LINES) {
+          if (line.indices.includes(boardIdx)) {
+            const markedInLine = line.indices.filter((idx) =>
+              state.calledNumbers.has(state.aiBoard[idx])
+            ).length;
+            // Exponentially reward lines closer to 5/5 completion
+            score += Math.pow(markedInLine + 1, 2.4);
+          }
+        }
+
+        // Slight preference for center tile early on
+        if (boardIdx === 12) score += 2.5;
+
+        if (score > bestScore) {
+          bestScore = score;
+          candidates = [num];
+        } else if (Math.abs(score - bestScore) < 0.01) {
+          candidates.push(num);
+        }
+      }
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      callNumber(chosen, 'ai');
+
+      if (!state.gameOver) {
+        state.turn = 'player';
+        updateStatusBanner();
+      }
+    }
+
+    // ==========================================
+    // 6. QUICK DRAW / AUTO-CALLER MODE
+    // ==========================================
+    function drawRandomNumber() {
+      if (state.gameOver) return;
+      const uncalled = [];
+      for (let n = 1; n <= 25; n++) {
+        if (!state.calledNumbers.has(n)) uncalled.push(n);
+      }
+      if (uncalled.length === 0) return;
+
+      const randomNum = uncalled[Math.floor(Math.random() * uncalled.length)];
+      callNumber(randomNum, 'auto');
+    }
+
+    function toggleAutoPlay() {
+      if (state.gameOver) return;
+      if (state.autoPlayTimer) {
+        clearInterval(state.autoPlayTimer);
+        state.autoPlayTimer = null;
+      } else {
+        drawRandomNumber();
+        state.autoPlayTimer = setInterval(() => {
+          if (state.gameOver) {
+            clearTimers();
+            return;
+          }
+          drawRandomNumber();
+        }, 1250);
+      }
+      updateAutoPlayButtonUI();
+    }
+
+    function updateAutoPlayButtonUI() {
+      const label = document.getElementById('auto-play-label');
+      const dot = document.getElementById('auto-play-dot');
+      if (!label || !dot) return;
+
+      if (state.autoPlayTimer) {
+        label.textContent = 'Auto-Caller: Running';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-ping';
+      } else {
+        label.textContent = 'Auto-Caller: Off';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      }
+    }
+
+    // ==========================================
+    // 7. RENDERING ENGINE
+    // ==========================================
+    function renderAll(lastCalled = null) {
+      renderBoards(lastCalled);
+      renderBingoLetters();
+      renderNumberTracker();
+      renderCallHistory();
+      updateStatusBanner();
+    }
+
+    function renderBoards(lastCalled = null) {
+      const playerGrid = document.getElementById('player-grid');
+      const aiGrid = document.getElementById('ai-grid');
+
+      const playerLineIndices = new Set(state.playerCompletedLines.flatMap((l) => l.indices));
+      const aiLineIndices = new Set(state.aiCompletedLines.flatMap((l) => l.indices));
+
+      // Render Player Grid
+      playerGrid.innerHTML = '';
+      state.playerBoard.forEach((num, idx) => {
+        const isMarked = state.calledNumbers.has(num);
+        const isInLine = playerLineIndices.has(idx);
+        const isJustCalled = num === lastCalled;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = num;
+
+        let classes = 'bingo-tile rounded-xl sm:rounded-2xl font-display font-extrabold text-lg sm:text-2xl flex items-center justify-center border-2 ';
+
+        if (isMarked) {
+          classes += isInLine
+            ? 'marked in-line-player text-white '
+            : 'marked marked-player ';
+        } else {
+          classes += 'bg-slate-50 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 ';
+          if (!state.gameOver && (state.mode === 'auto' || state.turn === 'player')) {
+            classes += 'playable cursor-pointer ';
+          } else {
+            classes += 'cursor-not-allowed opacity-90 ';
+          }
+        }
+
+        if (isJustCalled) {
+          classes += 'ring-4 ring-amber-400/80 ';
+        }
+
+        btn.className = classes;
+        btn.onclick = () => handlePlayerTileClick(num);
+        playerGrid.appendChild(btn);
+      });
+
+      // Render AI Grid
+      aiGrid.innerHTML = '';
+      state.aiBoard.forEach((num, idx) => {
+        const isMarked = state.calledNumbers.has(num);
+        const isInLine = aiLineIndices.has(idx);
+        const isJustCalled = num === lastCalled;
+
+        const cell = document.createElement('div');
+        let classes = 'bingo-tile rounded-xl sm:rounded-2xl font-display font-extrabold text-lg sm:text-2xl flex items-center justify-center border-2 ';
+
+        if (isMarked) {
+          cell.textContent = num;
+          classes += isInLine
+            ? 'marked in-line-ai text-white '
+            : 'marked marked-ai ';
+        } else if (state.revealAI || state.gameOver) {
+          cell.textContent = num;
+          classes += 'bg-slate-50 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 ';
+        } else {
+          cell.innerHTML = '<span class="text-slate-300 dark:text-slate-600 text-base">?</span>';
+          classes += 'bg-slate-100/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 ';
+        }
+
+        if (isJustCalled) {
+          classes += 'ring-4 ring-amber-400/80 ';
+        }
+
+        cell.className = classes;
+        aiGrid.appendChild(cell);
+      });
+
+      // Draw SVG Strike Lines on Both Boards
+      renderSvgLines('player-lines-svg', state.playerCompletedLines, '#10b981');
+      renderSvgLines('ai-lines-svg', state.aiCompletedLines, '#f59e0b');
+    }
+
+    function renderSvgLines(svgId, completedLines, strokeColor) {
+      const svg = document.getElementById(svgId);
+      svg.innerHTML = '';
+
+      completedLines.slice(0, 5).forEach((line) => {
+        const [x1, y1, x2, y2] = line.coords;
+        const lineEl = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        lineEl.setAttribute('x1', x1);
+        lineEl.setAttribute('y1', y1);
+        lineEl.setAttribute('x2', x2);
+        lineEl.setAttribute('y2', y2);
+        lineEl.setAttribute('stroke', strokeColor);
+        lineEl.setAttribute('stroke-width', '10');
+        lineEl.setAttribute('stroke-linecap', 'round');
+        lineEl.setAttribute('stroke-opacity', '0.55');
+        lineEl.classList.add('line-stroke');
+        svg.appendChild(lineEl);
+      });
+    }
+
+    function renderBingoLetters() {
+      const pCount = Math.min(5, state.playerCompletedLines.length);
+      const aCount = Math.min(5, state.aiCompletedLines.length);
+
+      document.getElementById('player-lines-count').textContent = pCount;
+      document.getElementById('ai-lines-count').textContent = aCount;
+
+      const playerLetters = document.querySelectorAll('#player-bingo-letters .bingo-letter');
+      playerLetters.forEach((el, i) => {
+        el.classList.toggle('struck-player', i < pCount);
+      });
+
+      const aiLetters = document.querySelectorAll('#ai-bingo-letters .bingo-letter');
+      aiLetters.forEach((el, i) => {
+        el.classList.toggle('struck-ai', i < aCount);
+      });
+    }
+
+    function renderNumberTracker() {
+      const tracker = document.getElementById('number-tracker-grid');
+      tracker.innerHTML = '';
+
+      const callerMap = new Map();
+      state.callHistory.forEach((entry) => callerMap.set(entry.num, entry.caller));
+
+      for (let n = 1; n <= 25; n++) {
+        const pill = document.createElement('div');
+        pill.textContent = n;
+        const caller = callerMap.get(n);
+
+        let cls = 'h-9 rounded-lg font-display font-bold text-xs sm:text-sm flex items-center justify-center border transition-all ';
+        if (caller === 'player') {
+          cls += 'bg-indigo-600 border-indigo-600 text-white shadow-sm';
+        } else if (caller === 'ai') {
+          cls += 'bg-rose-600 border-rose-600 text-white shadow-sm';
+        } else if (caller === 'auto') {
+          cls += 'bg-amber-500 border-amber-500 text-slate-950 shadow-sm';
+        } else {
+          cls += 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-400 dark:text-slate-500';
+        }
+
+        pill.className = cls;
+        tracker.appendChild(pill);
+      }
+    }
+
+    function renderCallHistory() {
+      const list = document.getElementById('call-history-list');
+      const remaining = 25 - state.calledNumbers.size;
+      document.getElementById('remaining-count').textContent = `${remaining} left`;
+      document.getElementById('called-count-badge').textContent = `${state.calledNumbers.size} / 25 Called`;
+
+      if (state.callHistory.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400 italic">No numbers called yet. Pick a tile to start!</p>';
+        return;
+      }
+
+      list.innerHTML = state.callHistory
+        .map((item, idx) => {
+          const isLatest = idx === 0;
+          let badgeColor = 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+          let tag = 'Draw';
+          if (item.caller === 'player') {
+            badgeColor = 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300';
+            tag = 'You';
+          } else if (item.caller === 'ai') {
+            badgeColor = 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+            tag = 'AI';
+          }
+
+          return `
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold ${badgeColor} ${isLatest ? 'ring-2 ring-amber-400' : ''}">
+              <span>#${item.num}</span>
+              <span class="opacity-70 font-medium text-[10px]">(${tag})</span>
+            </span>
+          `;
+        })
+        .join('');
+    }
+
+    function updateStatusBanner() {
+      const lastEntry = state.callHistory[0];
+      const badgeEl = document.getElementById('last-called-badge');
+      const numEl = document.getElementById('last-called-num');
+      const turnPill = document.getElementById('turn-pill');
+      const msgEl = document.getElementById('status-message');
+
+      if (lastEntry) {
+        numEl.textContent = lastEntry.num;
+        badgeEl.className = 'w-14 h-14 shrink-0 rounded-2xl bg-amber-400/20 border-2 border-amber-400 flex flex-col items-center justify-center transition-all';
+      } else {
+        numEl.textContent = '--';
+        badgeEl.className = 'w-14 h-14 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center transition-all';
+      }
+
+      if (state.gameOver) {
+        turnPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+        turnPill.innerHTML = 'MATCH COMPLETE';
+        msgEl.textContent =
+          state.winner === 'player'
+            ? 'BINGO! You completed 5 lines and defeated the AI!'
+            : state.winner === 'ai'
+            ? 'AI Rival reached B-I-N-G-O first! Hit New Game for a rematch.'
+            : 'Double BINGO! Both boards hit 5 lines simultaneously!';
+        return;
+      }
+
+      if (state.mode === 'auto') {
+        turnPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+        turnPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> QUICK DRAW';
+        msgEl.textContent = lastEntry
+          ? `Number ${lastEntry.num} drawn! Draw next or toggle Auto-Caller.`
+          : 'Press "Draw Number" or enable Auto-Caller to begin!';
+        return;
+      }
+
+      if (state.turn === 'player') {
+        turnPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300';
+        turnPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span> YOUR TURN';
+        msgEl.textContent = lastEntry
+          ? `AI called ${lastEntry.num}. Your move — pick a number on your board!`
+          : 'Click any number on your board to call it!';
+      } else {
+        turnPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+        turnPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500 animate-bounce"></span> AI THINKING...';
+        msgEl.textContent = `You called ${lastEntry ? lastEntry.num : ''}. AI Rival is choosing its number...`;
+      }
+    }
+
+    // ==========================================
+    // 8. VICTORY MODAL & CONFETTI CELEBRATION
+    // ==========================================
+    function showWinnerModal() {
+      const modal = document.getElementById('winner-modal');
+      const icon = document.getElementById('winner-icon');
+      const title = document.getElementById('winner-title');
+      const subtitle = document.getElementById('winner-subtitle');
+
+      document.getElementById('final-player-lines').textContent = Math.min(5, state.playerCompletedLines.length);
+      document.getElementById('final-ai-lines').textContent = Math.min(5, state.aiCompletedLines.length);
+
+      if (state.winner === 'player') {
+        icon.textContent = '🏆';
+        icon.className = 'w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center text-4xl shadow-lg shadow-emerald-500/30 mb-4';
+        title.textContent = 'BINGO! You Won!';
+        subtitle.textContent = `You completed 5 lines in ${state.calledNumbers.size} calls and spelled B-I-N-G-O!`;
+        playWinFanfare(true);
+        launchConfetti();
+      } else if (state.winner === 'tie') {
+        icon.textContent = '🤝';
+        icon.className = 'w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-4xl shadow-lg shadow-amber-500/30 mb-4';
+        title.textContent = "It's a Tie!";
+        subtitle.textContent = 'Both you and the AI Rival completed 5 lines on the exact same call!';
+        playWinFanfare(true);
+        launchConfetti();
+      } else {
+        icon.textContent = '🤖';
+        icon.className = 'w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center text-4xl shadow-lg shadow-rose-500/30 mb-4';
+        title.textContent = 'AI Rival Won!';
+        subtitle.textContent = 'The AI completed all 5 B-I-N-G-O lines first. Ready for a rematch?';
+        playWinFanfare(false);
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModalAndInspect() {
+      const modal = document.getElementById('winner-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Lightweight Canvas Confetti System
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#3b82f6', '#fbbf24'];
+      confettiPieces = Array.from({ length: 130 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: Math.random() * 10 + 6,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speedY: Math.random() * 3.5 + 2.2,
+        speedX: Math.random() * 2 - 1,
+        rotation: Math.random() * 360,
+        rotSpeed: Math.random() * 6 - 3,
+      }));
+
+      function animateConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let activeCount = 0;
+
+        confettiPieces.forEach((p) => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          p.rotation += p.rotSpeed;
+
+          if (p.y < canvas.height + 20) activeCount++;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        if (activeCount > 0) {
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+          stopConfetti();
+        }
+      }
+
+      cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function stopConfetti() {
+      cancelAnimationFrame(confettiAnimId);
+      const canvas = document.getElementById('confetti-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      const canvas = document.getElementById('confetti-canvas');
+      if (canvas) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+    });
+
+    // Boot Game on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      initNewGame();
+    });
+  </script>
+</body>
+</html>
